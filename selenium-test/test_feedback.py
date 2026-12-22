@@ -7,8 +7,9 @@ helpful vote, edit, category filter, sort dropdown, rating-by-course chart
 and delete.
 
 Usage:
-    py selenium-test\\test_feedback.py http://<load-balancer-dns>
+    py selenium-test\\test_feedback.py http://localhost:30080
 """
+import json
 import sys
 import time
 from selenium import webdriver
@@ -119,6 +120,13 @@ def main():
         find_item().find_element(By.CLASS_NAME, "delete-btn").click()
         wait.until(lambda d: unique not in body_text())
         print("PASS 9: entry deleted.")
+
+        # 10. Frontend -> backend -> database connection check
+        driver.get(base_url.rstrip("/") + "/backend-status")
+        status = json.loads(driver.find_element(By.TAG_NAME, "body").text)
+        assert status["backend"] == "ok", f"Backend not reachable: {status}"
+        assert status["database"] == "ok", f"Database not reachable: {status}"
+        print("PASS 10: frontend reaches backend, backend reaches database.")
 
         print("ALL TESTS PASSED.")
         time.sleep(3)  # keep the browser visible briefly for the screenshot
