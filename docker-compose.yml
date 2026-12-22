@@ -1,9 +1,22 @@
 services:
-  web:
-    build: .
-    container_name: feedback-web
+  frontend:
+    build: ./frontend
+    container_name: feedback-frontend
     ports:
-      - "5001:5000"
+      - "5001:5000"            # open http://localhost:5001
+    environment:
+      BACKEND_URL: http://backend:5000
+    depends_on:
+      - backend
+    networks:
+      - feedback-net
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: feedback-backend
+    ports:
+      - "5002:5000"            # optional: API at http://localhost:5002/api/health
     environment:
       DB_HOST: db
       DB_USER: feedback_user
@@ -12,10 +25,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - feedback-net
     restart: unless-stopped
 
   db:
-    image: mysql:8.0
+    build: ./database
     container_name: feedback-db
     environment:
       MYSQL_ROOT_PASSWORD: root_pass
@@ -29,7 +44,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks:
+      - feedback-net
     restart: unless-stopped
+
+networks:
+  feedback-net:
+    driver: bridge
 
 volumes:
   feedback-db-data:
